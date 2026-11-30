@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,12 +17,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +68,8 @@ fun EquiposScreen(
 
     val equipos by viewModel.equipos.collectAsState()
     val error by viewModel.error.collectAsState()
+    val estadoServidor by viewModel.estadoServidor.collectAsState()
+    val sincronizando by viewModel.sincronizando.collectAsState()
 
     // rememberSaveable: si Android destruye la pantalla mientras la
     // cámara está abierta, al volver tiene que seguir el formulario, no
@@ -132,9 +139,41 @@ fun EquiposScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(
                         top = 4.dp,
-                        bottom = 20.dp
+                        bottom = 12.dp
                     )
                 )
+
+                // Envía al backend los equipos que no tiene y trae los
+                // que solo están allá (Retrofit: GET y POST).
+                OutlinedButton(
+                    onClick = { viewModel.sincronizarConServidor() },
+                    enabled = !sincronizando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (sincronizando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.CloudSync,
+                            contentDescription = null
+                        )
+                    }
+                    Text("  Sincronizar con el servidor")
+                }
+
+                estadoServidor?.let { mensaje ->
+                    Text(
+                        text = mensaje,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 if (equipos.isEmpty()) {
                     Box(

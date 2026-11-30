@@ -53,7 +53,6 @@ fun AppNavigation(
         Rutas.EQUIPO_EDITAR -> "Editar Equipo"
         Rutas.PRUEBA_DETALLE -> "Protocolo de prueba"
         Rutas.PRUEBA_EDITAR -> "Editar prueba"
-        Rutas.Publicaciones.ruta -> "Publicaciones externas"
         else -> Rutas.barraInferior
             .find { it.ruta == rutaActual }
             ?.titulo ?: "Induztek"

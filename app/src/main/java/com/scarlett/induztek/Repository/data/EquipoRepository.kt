@@ -2,6 +2,7 @@ package com.scarlett.induztek.Repository.data
 
 import com.scarlett.induztek.Repository.model.Equipo
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class EquipoRepository(
     private val equipoDao: EquipoDao
@@ -9,6 +10,11 @@ class EquipoRepository(
 
     fun obtenerTodos(): Flow<List<Equipo>> {
         return equipoDao.obtenerTodos()
+    }
+
+    // La lista actual, leída una sola vez (para sincronizar).
+    suspend fun obtenerLocales(): List<Equipo> {
+        return equipoDao.obtenerTodos().first()
     }
 
     suspend fun insertar(equipo: Equipo) {

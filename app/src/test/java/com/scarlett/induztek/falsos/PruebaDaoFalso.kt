@@ -40,6 +40,13 @@ class PruebaDaoFalso : PruebaDao {
         }
     }
 
+    // Igual que el CASCADE de Room: al borrar la prueba se borran
+    // también sus mediciones.
+    override suspend fun eliminarPorId(id: Int) {
+        pruebas.value = pruebas.value.filter { it.id != id }
+        mediciones.value = mediciones.value.filter { it.pruebaId != id }
+    }
+
     override fun obtenerTodasConMediciones(): Flow<List<PruebaConMediciones>> {
         return combine(pruebas, mediciones) { lista, todas ->
             lista.sortedByDescending { it.fechaHora }
