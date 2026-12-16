@@ -19,19 +19,33 @@ interface PruebaDao {
     @Insert
     suspend fun insertarMediciones(mediciones: List<Medicion>)
 
-    //actualizar una prueba existente
     @Update
     suspend fun actualizarPrueba(prueba: Prueba)
 
-    //eliminar las mediciones anteriores
     @Query("DELETE FROM mediciones WHERE pruebaId = :pruebaId")
     suspend fun eliminarMedicionesDePrueba(pruebaId: Int)
 
-    //Eliminar prueba existente
     @Query("DELETE FROM pruebas WHERE id = :id")
     suspend fun eliminarPorId(id: Int)
 
-    // actualizar prueba y sus mediciones
+    @Transaction
+    suspend fun insertarConMediciones(
+        prueba: Prueba,
+        mediciones: List<Medicion>
+    ): Int {
+        val pruebaId = insertarPrueba(prueba).toInt()
+
+        if (mediciones.isNotEmpty()) {
+            insertarMediciones(
+                mediciones.map {
+                    it.copy(pruebaId = pruebaId)
+                }
+            )
+        }
+
+        return pruebaId
+    }
+
     @Transaction
     suspend fun actualizarConMediciones(
         prueba: Prueba,
@@ -50,20 +64,6 @@ interface PruebaDao {
     }
 
     @Transaction
-    suspend fun insertarConMediciones(
-        prueba: Prueba,
-        mediciones: List<Medicion>
-    ) {
-        val pruebaId = insertarPrueba(prueba).toInt()
-
-        if (mediciones.isNotEmpty()) {
-            insertarMediciones(
-                mediciones.map { it.copy(pruebaId = pruebaId) }
-            )
-        }
-    }
-
-    @Transaction
     @Query("SELECT * FROM pruebas ORDER BY fechaHora DESC")
     fun obtenerTodasConMediciones(): Flow<List<PruebaConMediciones>>
 
@@ -72,11 +72,7 @@ interface PruebaDao {
     fun obtenerPorIdConMediciones(id: Int): Flow<PruebaConMediciones?>
 
     @Transaction
-    @Query(
-        "SELECT * FROM pruebas " +
-                "WHERE equipoId = :equipoId " +
-                "ORDER BY fechaHora DESC"
-    )
+    @Query("SELECT * FROM pruebas WHERE equipoId = :equipoId ORDER BY fechaHora DESC")
     fun obtenerPorEquipoConMediciones(
         equipoId: Int
     ): Flow<List<PruebaConMediciones>>

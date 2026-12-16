@@ -1,6 +1,5 @@
 package com.scarlett.induztek.viewmodel
 
-import android.adservices.adid.AdId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scarlett.induztek.Repository.data.PruebaRepository
@@ -19,6 +18,7 @@ class PruebaViewModel(
 
     private val _pruebas =
         MutableStateFlow<List<PruebaConMediciones>>(emptyList())
+
     val pruebas: StateFlow<List<PruebaConMediciones>> =
         _pruebas.asStateFlow()
 
@@ -36,7 +36,7 @@ class PruebaViewModel(
         }
     }
 
-    // REGISTRAR UNA PRUEBA
+    // REGISTRAR PRUEBA
     fun registrar(
         equipoId: Int?,
         ubicacion: String,
@@ -49,14 +49,12 @@ class PruebaViewModel(
         alResultado: (Boolean) -> Unit
     ) {
         viewModelScope.launch {
+
             val errorValidacion =
                 PruebaValidacion.validarEquipo(equipoId)
                     ?: PruebaValidacion.validarUbicacion(ubicacion)
                     ?: PruebaValidacion.validarTipoEnsayo(tipoEnsayo)
-                    ?: PruebaValidacion.validarUnidad(
-                        tipoEnsayo,
-                        unidadMedida
-                    )
+                    ?: PruebaValidacion.validarUnidad(tipoEnsayo, unidadMedida)
                     ?: PruebaValidacion.validarMediciones(mediciones)
 
             if (errorValidacion != null) {
@@ -66,19 +64,15 @@ class PruebaViewModel(
                 return@launch
             }
 
-            if (
-                equipoId == null ||
-                tipoEnsayo == null ||
-                unidadMedida == null
-            ) {
-                _error.value = "Revisa los datos de la prueba."
+            if (equipoId == null || tipoEnsayo == null || unidadMedida == null) {
                 _guardado.value = false
                 alResultado(false)
                 return@launch
             }
 
             try {
-                repository.registrar(
+                // 1. Guardar primero en Room.
+                val pruebaId = repository.registrar(
                     prueba = Prueba(
                         equipoId = equipoId,
                         fechaHora = System.currentTimeMillis(),
@@ -92,8 +86,20 @@ class PruebaViewModel(
                     mediciones = PruebaValidacion.aMediciones(mediciones)
                 )
 
-                _error.value = null
+                // 2. Enviar la prueba al backend.
+                val resultadoSync =
+                    repository.sincronizarConServidor(pruebaId)
+
+                // 3. Informar el resultado.
                 _guardado.value = true
+
+                if (resultadoSync.isSuccess) {
+                    _error.value = null
+                } else {
+                    _error.value =
+                        "La prueba se guardó en el dispositivo, pero no se pudo enviar al servidor."
+                }
+
                 alResultado(true)
 
             } catch (e: Exception) {
@@ -104,7 +110,7 @@ class PruebaViewModel(
         }
     }
 
-    // NUEVO: EDITAR UNA PRUEBA EXISTENTE
+    // EDITAR PRUEBA
     fun editar(
         prueba: Prueba,
         equipoId: Int?,
@@ -123,10 +129,7 @@ class PruebaViewModel(
                 PruebaValidacion.validarEquipo(equipoId)
                     ?: PruebaValidacion.validarUbicacion(ubicacion)
                     ?: PruebaValidacion.validarTipoEnsayo(tipoEnsayo)
-                    ?: PruebaValidacion.validarUnidad(
-                        tipoEnsayo,
-                        unidadMedida
-                    )
+                    ?: PruebaValidacion.validarUnidad(tipoEnsayo, unidadMedida)
                     ?: PruebaValidacion.validarMediciones(mediciones)
 
             if (errorValidacion != null) {
@@ -136,12 +139,7 @@ class PruebaViewModel(
                 return@launch
             }
 
-            if (
-                equipoId == null ||
-                tipoEnsayo == null ||
-                unidadMedida == null
-            ) {
-                _error.value = "Revisa los datos de la prueba."
+            if (equipoId == null || tipoEnsayo == null || unidadMedida == null) {
                 _guardado.value = false
                 alResultado(false)
                 return@launch
@@ -172,15 +170,18 @@ class PruebaViewModel(
             }
         }
     }
-    //ELIMINAR UNA PRUEBA EXISTENTE
+
+    // ELIMINAR PRUEBA
     fun eliminar(
-        pruebaId: Int, alResultado: (Boolean) -> Unit = {}
-    ){
+        pruebaId: Int,
+        alResultado: (Boolean) -> Unit = {}
+    ) {
         viewModelScope.launch {
             try {
                 repository.eliminar(pruebaId)
                 _error.value = null
                 alResultado(true)
+
             } catch (e: Exception) {
                 _error.value = "No se pudo eliminar la prueba."
                 alResultado(false)
@@ -188,6 +189,7 @@ class PruebaViewModel(
         }
     }
 
+    // LIMPIAR MENSAJES
     fun limpiarError() {
         _error.value = null
     }
