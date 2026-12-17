@@ -7,9 +7,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,6 +62,8 @@ fun HistorialScreen(
     // busca en la lista de equipos solo para mostrarlo y buscarlo.
     val pruebas by pruebaViewModel.pruebas.collectAsState()
     val equipos by equipoViewModel.equipos.collectAsState()
+    val estadoServidor by pruebaViewModel.estadoServidor.collectAsState()
+    val sincronizando by pruebaViewModel.sincronizando.collectAsState()
 
     var filtro by remember { mutableStateOf("") }
 
@@ -94,6 +102,39 @@ fun HistorialScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Envía al backend las pruebas que no tiene y trae las que
+            // solo están allá (Retrofit: GET y POST), igual que el botón
+            // de la pantalla de equipos.
+            OutlinedButton(
+                onClick = { pruebaViewModel.sincronizarConServidor() },
+                enabled = !sincronizando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (sincronizando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.CloudSync,
+                        contentDescription = null
+                    )
+                }
+                Text("  Sincronizar pruebas con el servidor")
+            }
+
+            estadoServidor?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
 

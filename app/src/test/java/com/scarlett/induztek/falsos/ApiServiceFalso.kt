@@ -1,6 +1,7 @@
 package com.scarlett.induztek.falsos
 
 import com.scarlett.induztek.Repository.Retrofit.ApiService
+import com.scarlett.induztek.Repository.Retrofit.PruebaDto
 import com.scarlett.induztek.Repository.model.Equipo
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -11,11 +12,15 @@ import java.io.IOException
 // IOException, como cuando el servidor está apagado.
 class ApiServiceFalso(
     iniciales: List<Equipo> = emptyList(),
-    var sinConexion: Boolean = false
+    var sinConexion: Boolean = false,
+    pruebasIniciales: List<PruebaDto> = emptyList()
 ) : ApiService {
 
     val equipos = iniciales.toMutableList()
     private var siguienteId = (iniciales.maxOfOrNull { it.id } ?: 0) + 1
+
+    val pruebas = pruebasIniciales.toMutableList()
+    private var siguientePrueba = (pruebasIniciales.maxOfOrNull { it.id ?: 0L } ?: 0L) + 1
 
     // Para revisar en los tests qué llamadas se hicieron.
     val llamadas = mutableListOf<String>()
@@ -66,6 +71,49 @@ class ApiServiceFalso(
         llamadas += "DELETE $id"
         if (equipos.none { it.id == id }) return error(404)
         equipos.removeAll { it.id == id }
+        return Response.success(204, Unit)
+    }
+
+    // ---------------- Pruebas ----------------
+    // Igual que el backend: 404 si el equipo de la prueba no existe.
+
+    override suspend fun obtenerPruebas(): Response<List<PruebaDto>> {
+        revisarConexion()
+        llamadas += "GET pruebas"
+        return Response.success(pruebas.toList())
+    }
+
+    override suspend fun obtenerPrueba(id: Long): Response<PruebaDto> {
+        revisarConexion()
+        llamadas += "GET prueba $id"
+        val prueba = pruebas.find { it.id == id } ?: return error(404)
+        return Response.success(prueba)
+    }
+
+    override suspend fun crearPrueba(prueba: PruebaDto): Response<PruebaDto> {
+        revisarConexion()
+        llamadas += "POST prueba"
+        if (equipos.none { it.id.toLong() == prueba.equipo.id }) return error(404)
+        val creada = prueba.copy(id = siguientePrueba++)
+        pruebas += creada
+        return Response.success(201, creada)
+    }
+
+    override suspend fun actualizarPrueba(id: Long, prueba: PruebaDto): Response<PruebaDto> {
+        revisarConexion()
+        llamadas += "PUT prueba $id"
+        val indice = pruebas.indexOfFirst { it.id == id }
+        if (indice < 0 || equipos.none { it.id.toLong() == prueba.equipo.id }) return error(404)
+        val editada = prueba.copy(id = id)
+        pruebas[indice] = editada
+        return Response.success(editada)
+    }
+
+    override suspend fun eliminarPrueba(id: Long): Response<Unit> {
+        revisarConexion()
+        llamadas += "DELETE prueba $id"
+        if (pruebas.none { it.id == id }) return error(404)
+        pruebas.removeAll { it.id == id }
         return Response.success(204, Unit)
     }
 }
